@@ -665,12 +665,13 @@ const CITY_ALIAS_GROUPS = [
   ["Chiayi", ["Chiayi", "Gia Nghĩa", "嘉義", "嘉义", "嘉義市", "嘉义市", "자이", "カギ"]],
   ["Hualien", ["Hualien", "Hoa Liên", "花蓮", "花莲", "花蓮縣", "花莲县", "화롄", "カレン"]],
   ["Hanoi", ["Hanoi", "Ha Noi", "Hà Nội", "河內", "河内", "하노이", "ハノイ"]],
-  ["Ho Chi Minh City", ["Ho Chi Minh City", "Ho Chi Minh", "Saigon", "Sai Gon", "TPHCM", "TP.HCM", "TP. HCM", "TPHồChíMinh", "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh", "Sài Gòn", "胡志明市", "西貢", "西贡", "호찌민", "호치민", "ホーチミン"]],
+  ["Ho Chi Minh City", ["Ho Chi Minh City", "Ho Chi Minh", "Saigon", "Sai Gon", "TPHCM", "TP.HCM", "TP. HCM", "TPHồChíMinh", "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh", "Sài Gòn", "胡志明市", "胡志明", "西貢", "西贡", "호찌민", "호치민", "ホーチミン"]],
   ["Da Nang", ["Da Nang", "Đà Nẵng", "峴港", "岘港", "다낭", "ダナン"]],
   ["Hai Phong", ["Hai Phong", "Hải Phòng", "海防", "하이퐁", "ハイフォン"]],
   ["Can Tho", ["Can Tho", "Cần Thơ", "芹苴", "껀터", "カントー"]],
   ["Hue", ["Hue", "Huế", "順化", "顺化", "후에", "フエ"]],
   ["Nha Trang", ["Nha Trang", "芽莊", "芽庄", "나트랑", "ニャチャン"]],
+  ["Phu Quoc", ["Phu Quoc", "Phu Quoc Island", "Phú Quốc", "富國島", "富国岛", "푸꾸옥", "フーコック"]],
   ["Tokyo", ["Tokyo", "Tô-ki-ô", "東京", "도쿄", "トウキョウ", "とうきょう"]],
   ["Osaka", ["Osaka", "Ōsaka", "大阪", "오사카", "オオサカ", "おおさか"]],
   ["Sapporo", ["Sapporo", "札幌", "삿포로", "サッポロ", "さっぽろ"]],
@@ -1499,7 +1500,11 @@ function getSearchScriptLanguage(query) {
 
 async function searchPlaces(query, signal) {
   const trimmedQuery = query.trim();
-  const searchName = CITY_ALIASES.get(normalizeSearchKey(trimmedQuery)) ?? trimmedQuery;
+  const normalizedQuery = normalizeSearchKey(trimmedQuery);
+  const searchName =
+    CITY_ALIASES.get(normalizedQuery) ??
+    CITY_ALIASES.get(normalizedQuery.replace(/市$/u, "")) ??
+    trimmedQuery;
   const interfaceLanguage = (languageByCode.get(currentLanguage)?.apiLanguage ?? "en")
     .split("-")[0]
     .toLowerCase();
