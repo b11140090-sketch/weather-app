@@ -643,37 +643,59 @@ function renderLanguageOptions(filter = "") {
   elements.languageOptions.replaceChildren(fragment);
 }
 
-const CITY_ALIASES = new Map([
-  ["桃園", "Taoyuan"],
-  ["桃園市", "Taoyuan"],
-  ["桃園區", "Taoyuan"],
-  ["台北", "Taipei"],
-  ["臺北", "Taipei"],
-  ["台北市", "Taipei"],
-  ["臺北市", "Taipei"],
-  ["新北", "New Taipei"],
-  ["新北市", "New Taipei"],
-  ["台中", "Taichung"],
-  ["臺中", "Taichung"],
-  ["台中市", "Taichung"],
-  ["臺中市", "Taichung"],
-  ["台南", "Tainan"],
-  ["臺南", "Tainan"],
-  ["台南市", "Tainan"],
-  ["臺南市", "Tainan"],
-  ["高雄", "Kaohsiung"],
-  ["高雄市", "Kaohsiung"],
-  ["香港", "Hong Kong"],
-  ["澳門", "Macau"],
-  ["北京", "Beijing"],
-  ["上海", "Shanghai"],
-  ["廣州", "Guangzhou"],
-  ["深圳", "Shenzhen"],
-  ["東京", "Tokyo"],
-  ["大阪", "Osaka"],
-  ["首爾", "Seoul"],
-  ["新加坡", "Singapore"],
-]);
+function normalizeSearchKey(text) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/\s+/g, "");
+}
+
+const CITY_ALIAS_GROUPS = [
+  ["Taoyuan", ["Taoyuan", "Đào Viên", "桃園", "桃園市", "桃園區", "桃园", "桃园市", "桃园区", "타오위안", "타오위엔", "タオユエン", "タオユェン"]],
+  ["Taipei", ["Taipei", "Đài Bắc", "台北", "臺北", "台北市", "臺北市", "타이베이", "タイペイ"]],
+  ["New Taipei", ["New Taipei", "Tân Bắc", "新北", "新北市", "신베이", "シンベイ"]],
+  ["Taichung", ["Taichung", "Đài Trung", "台中", "臺中", "台中市", "臺中市", "타이중", "タイチュウ"]],
+  ["Tainan", ["Tainan", "Đài Nam", "台南", "臺南", "台南市", "臺南市", "타이난", "タイナン"]],
+  ["Kaohsiung", ["Kaohsiung", "Cao Hùng", "高雄", "高雄市", "가오슝", "カオシュン"]],
+  ["Hsinchu", ["Hsinchu", "Tân Trúc", "新竹", "新竹市", "신주", "シンチク"]],
+  ["Hanoi", ["Hanoi", "Ha Noi", "Hà Nội", "河內", "河内", "하노이", "ハノイ"]],
+  ["Ho Chi Minh City", ["Ho Chi Minh City", "Ho Chi Minh", "Saigon", "Sai Gon", "TPHCM", "TP.HCM", "TP. HCM", "TPHồChíMinh", "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh", "Sài Gòn", "胡志明市", "西貢", "西贡", "호찌민", "호치민", "ホーチミン"]],
+  ["Da Nang", ["Da Nang", "Đà Nẵng", "峴港", "岘港", "다낭", "ダナン"]],
+  ["Tokyo", ["Tokyo", "東京", "도쿄", "トウキョウ", "とうきょう"]],
+  ["Osaka", ["Osaka", "大阪", "오사카", "オオサカ", "おおさか"]],
+  ["Sapporo", ["Sapporo", "札幌", "삿포로", "サッポロ", "さっぽろ"]],
+  ["Kyoto", ["Kyoto", "京都", "교토", "キョウト", "きょうと"]],
+  ["Seoul", ["Seoul", "首爾", "首尔", "서울", "ソウル"]],
+  ["Busan", ["Busan", "Pusan", "釜山", "부산", "プサン"]],
+  ["Beijing", ["Beijing", "Bắc Kinh", "北京", "베이징", "ペキン"]],
+  ["Shanghai", ["Shanghai", "Thượng Hải", "上海", "상하이", "シャンハイ"]],
+  ["Guangzhou", ["Guangzhou", "Quảng Châu", "廣州", "广州", "광저우", "コウシュウ"]],
+  ["Shenzhen", ["Shenzhen", "Thâm Quyến", "深圳", "선전", "シンセン"]],
+  ["Hong Kong", ["Hong Kong", "Hồng Kông", "香港", "홍콩", "ホンコン"]],
+  ["Macau", ["Macau", "Macao", "Ma Cao", "澳門", "澳门", "마카오", "マカオ"]],
+  ["Singapore", ["Singapore", "Xin-ga-po", "新加坡", "싱가포르", "シンガポール"]],
+  ["London", ["London", "Luân Đôn", "倫敦", "伦敦", "런던", "ロンドン"]],
+  ["New York", ["New York", "纽约", "紐約", "뉴욕", "ニューヨーク"]],
+  ["Paris", ["Paris", "Pa-ri", "巴黎", "파리", "パリ"]],
+  ["Rome", ["Rome", "Roma", "Rôma", "羅馬", "罗马", "로마", "ローマ"]],
+  ["Berlin", ["Berlin", "Béc-lin", "柏林", "베를린", "ベルリン"]],
+  ["Madrid", ["Madrid", "馬德里", "马德里", "마드리드", "マドリード"]],
+  ["Moscow", ["Moscow", "Moskva", "Matxcơva", "莫斯科", "모스크바", "モスクワ"]],
+  ["Bangkok", ["Bangkok", "Băng Cốc", "曼谷", "방콕", "バンコク"]],
+  ["Jakarta", ["Jakarta", "雅加達", "雅加达", "자카르타", "ジャカルタ"]],
+  ["Manila", ["Manila", "馬尼拉", "马尼拉", "마닐라", "マニラ"]],
+  ["Kuala Lumpur", ["Kuala Lumpur", "吉隆坡", "쿠알라룸푸르", "クアラルンプール"]],
+  ["Canberra", ["Canberra", "堪培拉", "캔버라", "キャンベラ"]],
+  ["Ottawa", ["Ottawa", "渥太華", "渥太华", "오타와", "オタワ"]],
+  ["Washington", ["Washington", "華盛頓", "华盛顿", "워싱턴", "ワシントン"]],
+];
+const CITY_ALIASES = new Map(
+  CITY_ALIAS_GROUPS.flatMap(([canonicalName, aliases]) =>
+    aliases.map((alias) => [normalizeSearchKey(alias), canonicalName]),
+  ),
+);
 const COUNTRY_NAMES = {
   TW: "台灣",
   CN: "中國",
@@ -1439,20 +1461,51 @@ async function fetchJson(url, signal, serviceName = "天氣服務") {
   return response.json();
 }
 
+function getSearchScriptLanguage(query) {
+  if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u.test(query)) return "ko";
+  if (/[\u3040-\u30ff\u31f0-\u31ff]/u.test(query)) return "ja";
+  if (/[\u3400-\u4dbf\u4e00-\u9fff]/u.test(query)) return "zh";
+  return "en";
+}
+
 async function searchPlaces(query, signal) {
-  const normalizedQuery = query.trim().replace(/\s+/g, "");
-  const searchName = CITY_ALIASES.get(normalizedQuery) ?? query.trim();
-  const url = new URL(GEOCODING_URL);
-  url.search = new URLSearchParams({
-    name: searchName,
-    count: "7",
-    language: (languageByCode.get(currentLanguage)?.apiLanguage ?? "en")
-      .split("-")[0]
-      .toLowerCase(),
-    format: "json",
+  const trimmedQuery = query.trim();
+  const searchName = CITY_ALIASES.get(normalizeSearchKey(trimmedQuery)) ?? trimmedQuery;
+  const interfaceLanguage = (languageByCode.get(currentLanguage)?.apiLanguage ?? "en")
+    .split("-")[0]
+    .toLowerCase();
+
+  async function fetchPlaces(language) {
+    const url = new URL(GEOCODING_URL);
+    url.search = new URLSearchParams({
+      name: searchName,
+      count: "7",
+      language,
+      format: "json",
+    });
+    const data = await fetchJson(url, signal, "城市搜尋服務");
+    return Array.isArray(data.results) ? data.results : [];
+  }
+
+  let results = await fetchPlaces(interfaceLanguage);
+  if (results.length === 0) {
+    const fallbackLanguage = getSearchScriptLanguage(trimmedQuery);
+    if (fallbackLanguage !== interfaceLanguage) {
+      results = await fetchPlaces(fallbackLanguage);
+    }
+  }
+
+  const seenCoordinates = new Set();
+  return results.flatMap((place) => {
+    const latitude = parseCoordinate(place.latitude);
+    const longitude = parseCoordinate(place.longitude);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      const coordinateKey = `${latitude},${longitude}`;
+      if (seenCoordinates.has(coordinateKey)) return [];
+      seenCoordinates.add(coordinateKey);
+    }
+    return [{ ...place, search_name: searchName }];
   });
-  const data = await fetchJson(url, signal, "城市搜尋服務");
-  return (data.results ?? []).map((place) => ({ ...place, search_name: searchName }));
 }
 
 function renderSuggestions(places) {
@@ -1472,7 +1525,7 @@ function renderSuggestions(places) {
     button.id = `suggestion-${index}`;
     button.setAttribute("aria-selected", "false");
     name.className = "suggestion-name";
-    name.textContent = place.name;
+    name.textContent = getLocationName(place);
     detail.className = "suggestion-detail";
     detail.textContent = getLocationDetail(place);
     button.append(name, detail);
@@ -2569,7 +2622,7 @@ async function selectPlace(place) {
   suggestionController?.abort();
   addCandidate = place;
   closeSuggestions();
-  elements.searchInput.value = place.name;
+  elements.searchInput.value = getLocationName(place);
   updateAddLocationButton();
   await loadWeather(place);
 }
