@@ -645,51 +645,75 @@ function renderLanguageOptions(filter = "") {
 
 function normalizeSearchKey(text) {
   return text
-    .toLowerCase()
+    .trim()
+    .toLocaleLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\p{M}/gu, "")
     .replace(/đ/g, "d")
     .replace(/\s+/g, "");
 }
 
 const CITY_ALIAS_GROUPS = [
   ["Taoyuan", ["Taoyuan", "Đào Viên", "桃園", "桃園市", "桃園區", "桃园", "桃园市", "桃园区", "타오위안", "타오위엔", "タオユエン", "タオユェン"]],
-  ["Taipei", ["Taipei", "Đài Bắc", "台北", "臺北", "台北市", "臺北市", "타이베이", "タイペイ"]],
-  ["New Taipei", ["New Taipei", "Tân Bắc", "新北", "新北市", "신베이", "シンベイ"]],
+  ["Taipei", ["Taipei", "Đài Bắc", "台北", "臺北", "台北市", "臺北市", "타이베이", "タイペイ", "たいぺい"]],
+  ["New Taipei", ["New Taipei", "Tân Bắc", "Tân Đài Bắc", "新北", "新北市", "신베이", "シンベイ"]],
   ["Taichung", ["Taichung", "Đài Trung", "台中", "臺中", "台中市", "臺中市", "타이중", "タイチュウ"]],
   ["Tainan", ["Tainan", "Đài Nam", "台南", "臺南", "台南市", "臺南市", "타이난", "タイナン"]],
-  ["Kaohsiung", ["Kaohsiung", "Cao Hùng", "高雄", "高雄市", "가오슝", "カオシュン"]],
+  ["Kaohsiung", ["Kaohsiung", "Cao Hùng", "高雄", "高雄市", "가오슝", "カオシュン", "たかお"]],
   ["Hsinchu", ["Hsinchu", "Tân Trúc", "新竹", "新竹市", "신주", "シンチク"]],
+  ["Keelung", ["Keelung", "Cơ Long", "基隆", "基隆市", "지룽", "キールン"]],
+  ["Chiayi", ["Chiayi", "Gia Nghĩa", "嘉義", "嘉义", "嘉義市", "嘉义市", "자이", "カギ"]],
+  ["Hualien", ["Hualien", "Hoa Liên", "花蓮", "花莲", "花蓮縣", "花莲县", "화롄", "カレン"]],
   ["Hanoi", ["Hanoi", "Ha Noi", "Hà Nội", "河內", "河内", "하노이", "ハノイ"]],
   ["Ho Chi Minh City", ["Ho Chi Minh City", "Ho Chi Minh", "Saigon", "Sai Gon", "TPHCM", "TP.HCM", "TP. HCM", "TPHồChíMinh", "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh", "Sài Gòn", "胡志明市", "西貢", "西贡", "호찌민", "호치민", "ホーチミン"]],
   ["Da Nang", ["Da Nang", "Đà Nẵng", "峴港", "岘港", "다낭", "ダナン"]],
-  ["Tokyo", ["Tokyo", "東京", "도쿄", "トウキョウ", "とうきょう"]],
-  ["Osaka", ["Osaka", "大阪", "오사카", "オオサカ", "おおさか"]],
+  ["Hai Phong", ["Hai Phong", "Hải Phòng", "海防", "하이퐁", "ハイフォン"]],
+  ["Can Tho", ["Can Tho", "Cần Thơ", "芹苴", "껀터", "カントー"]],
+  ["Hue", ["Hue", "Huế", "順化", "顺化", "후에", "フエ"]],
+  ["Nha Trang", ["Nha Trang", "芽莊", "芽庄", "나트랑", "ニャチャン"]],
+  ["Tokyo", ["Tokyo", "Tô-ki-ô", "東京", "도쿄", "トウキョウ", "とうきょう"]],
+  ["Osaka", ["Osaka", "Ōsaka", "大阪", "오사카", "オオサカ", "おおさか"]],
   ["Sapporo", ["Sapporo", "札幌", "삿포로", "サッポロ", "さっぽろ"]],
   ["Kyoto", ["Kyoto", "京都", "교토", "キョウト", "きょうと"]],
-  ["Seoul", ["Seoul", "首爾", "首尔", "서울", "ソウル"]],
-  ["Busan", ["Busan", "Pusan", "釜山", "부산", "プサン"]],
-  ["Beijing", ["Beijing", "Bắc Kinh", "北京", "베이징", "ペキン"]],
+  ["Nagoya", ["Nagoya", "名古屋", "나고야", "ナゴヤ", "なごや"]],
+  ["Fukuoka", ["Fukuoka", "福岡", "후쿠오카", "フクオカ", "ふくおか"]],
+  ["Seoul", ["Seoul", "Hán Thành", "首爾", "首尔", "서울", "ソウル"]],
+  ["Busan", ["Busan", "Pusan", "Phủ Sơn", "釜山", "부산", "プサン"]],
+  ["Incheon", ["Incheon", "仁川", "인천", "インチョン"]],
+  ["Daegu", ["Daegu", "大邱", "대구", "テグ"]],
+  ["Beijing", ["Beijing", "Bắc Kinh", "北京", "베이징", "ペキン", "ぺきん"]],
   ["Shanghai", ["Shanghai", "Thượng Hải", "上海", "상하이", "シャンハイ"]],
   ["Guangzhou", ["Guangzhou", "Quảng Châu", "廣州", "广州", "광저우", "コウシュウ"]],
   ["Shenzhen", ["Shenzhen", "Thâm Quyến", "深圳", "선전", "シンセン"]],
+  ["Chengdu", ["Chengdu", "Thành Đô", "成都", "청두", "セイト"]],
+  ["Xi'an", ["Xi'an", "Xian", "Tây An", "西安", "시안", "セイアン"]],
+  ["Wuhan", ["Wuhan", "Vũ Hán", "武漢", "武汉", "우한", "ブカン"]],
+  ["Chongqing", ["Chongqing", "Trùng Khánh", "重慶", "重庆", "충칭", "ジュウケイ"]],
   ["Hong Kong", ["Hong Kong", "Hồng Kông", "香港", "홍콩", "ホンコン"]],
   ["Macau", ["Macau", "Macao", "Ma Cao", "澳門", "澳门", "마카오", "マカオ"]],
   ["Singapore", ["Singapore", "Xin-ga-po", "新加坡", "싱가포르", "シンガポール"]],
-  ["London", ["London", "Luân Đôn", "倫敦", "伦敦", "런던", "ロンドン"]],
-  ["New York", ["New York", "纽约", "紐約", "뉴욕", "ニューヨーク"]],
-  ["Paris", ["Paris", "Pa-ri", "巴黎", "파리", "パリ"]],
+  ["London", ["London", "Luân Đôn", "倫敦", "伦敦", "런던", "ロンドン", "ろんどん"]],
+  ["New York", ["New York", "Nữu Ước", "纽约", "紐約", "뉴욕", "ニューヨーク", "にゅーよーく"]],
+  ["Paris", ["Paris", "Pa-ri", "巴黎", "파리", "パリ", "ぱり"]],
   ["Rome", ["Rome", "Roma", "Rôma", "羅馬", "罗马", "로마", "ローマ"]],
   ["Berlin", ["Berlin", "Béc-lin", "柏林", "베를린", "ベルリン"]],
-  ["Madrid", ["Madrid", "馬德里", "马德里", "마드리드", "マドリード"]],
+  ["Madrid", ["Madrid", "馬德里", "马德里", "마드리드", "マドリード", "まどりーど"]],
   ["Moscow", ["Moscow", "Moskva", "Matxcơva", "莫斯科", "모스크바", "モスクワ"]],
-  ["Bangkok", ["Bangkok", "Băng Cốc", "曼谷", "방콕", "バンコク"]],
+  ["Bangkok", ["Bangkok", "Băng Cốc", "曼谷", "방콕", "バンコク", "ばんこく"]],
   ["Jakarta", ["Jakarta", "雅加達", "雅加达", "자카르타", "ジャカルタ"]],
   ["Manila", ["Manila", "馬尼拉", "马尼拉", "마닐라", "マニラ"]],
   ["Kuala Lumpur", ["Kuala Lumpur", "吉隆坡", "쿠알라룸푸르", "クアラルンプール"]],
   ["Canberra", ["Canberra", "堪培拉", "캔버라", "キャンベラ"]],
   ["Ottawa", ["Ottawa", "渥太華", "渥太华", "오타와", "オタワ"]],
-  ["Washington", ["Washington", "華盛頓", "华盛顿", "워싱턴", "ワシントン"]],
+  ["Washington", ["Washington", "Hoa Thịnh Đốn", "華盛頓", "华盛顿", "워싱턴", "ワシントン"]],
+  ["Cairo", ["Cairo", "カイロ", "카이로", "開羅", "开罗"]],
+  ["New Delhi", ["New Delhi", "Delhi", "Niu Đê-li", "新德里", "뉴델리", "ニューデリー"]],
+  ["Lisbon", ["Lisbon", "Lisboa", "里斯本", "리스본", "リスボン"]],
+  ["Amsterdam", ["Amsterdam", "阿姆斯特丹", "암스테르담", "アムステルダム"]],
+  ["Vienna", ["Vienna", "Wien", "維也納", "维也纳", "빈", "ウィーン"]],
+  ["Prague", ["Prague", "Praha", "布拉格", "프라하", "プラハ"]],
+  ["Athens", ["Athens", "Athína", "雅典", "아테네", "アテネ"]],
+  ["Istanbul", ["Istanbul", "İstanbul", "伊斯坦堡", "伊斯坦布尔", "이스탄불", "イスタンブール"]],
 ];
 const CITY_ALIASES = new Map(
   CITY_ALIAS_GROUPS.flatMap(([canonicalName, aliases]) =>
@@ -1397,10 +1421,13 @@ function getWindDescription(speed) {
 }
 
 function getLocationName(place) {
-  if (place.country_code === "TW" && /[區区]$/.test(place.name) && place.admin2) {
+  const localizedName = typeof place.name === "string" ? place.name.trim() : "";
+  const searchName = typeof place.search_name === "string" ? place.search_name.trim() : "";
+  const name = localizedName || searchName;
+  if (place.country_code === "TW" && /[區区]$/.test(name) && place.admin2) {
     return place.admin2;
   }
-  return place.name;
+  return name;
 }
 
 function getLocationDetail(place) {
@@ -1464,7 +1491,9 @@ async function fetchJson(url, signal, serviceName = "天氣服務") {
 function getSearchScriptLanguage(query) {
   if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u.test(query)) return "ko";
   if (/[\u3040-\u30ff\u31f0-\u31ff]/u.test(query)) return "ja";
-  if (/[\u3400-\u4dbf\u4e00-\u9fff]/u.test(query)) return "zh";
+  if (/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/u.test(query)) {
+    return "zh";
+  }
   return "en";
 }
 
@@ -1487,25 +1516,38 @@ async function searchPlaces(query, signal) {
     return Array.isArray(data.results) ? data.results : [];
   }
 
-  let results = await fetchPlaces(interfaceLanguage);
+  function deduplicatePlaces(places) {
+    const seenCoordinates = new Set();
+    return places.filter((place) => {
+      const latitude = parseCoordinate(place.latitude);
+      const longitude = parseCoordinate(place.longitude);
+      if (
+        !Number.isFinite(latitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !Number.isFinite(longitude) ||
+        longitude < -180 ||
+        longitude > 180
+      ) {
+        return false;
+      }
+
+      const coordinateKey = `${latitude},${longitude}`;
+      if (seenCoordinates.has(coordinateKey)) return false;
+      seenCoordinates.add(coordinateKey);
+      return true;
+    });
+  }
+
+  let results = deduplicatePlaces(await fetchPlaces(interfaceLanguage));
   if (results.length === 0) {
     const fallbackLanguage = getSearchScriptLanguage(trimmedQuery);
     if (fallbackLanguage !== interfaceLanguage) {
-      results = await fetchPlaces(fallbackLanguage);
+      results = deduplicatePlaces(await fetchPlaces(fallbackLanguage));
     }
   }
 
-  const seenCoordinates = new Set();
-  return results.flatMap((place) => {
-    const latitude = parseCoordinate(place.latitude);
-    const longitude = parseCoordinate(place.longitude);
-    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-      const coordinateKey = `${latitude},${longitude}`;
-      if (seenCoordinates.has(coordinateKey)) return [];
-      seenCoordinates.add(coordinateKey);
-    }
-    return [{ ...place, search_name: searchName }];
-  });
+  return results.map((place) => ({ ...place, search_name: searchName }));
 }
 
 function renderSuggestions(places) {
