@@ -962,6 +962,7 @@ const WEATHER_BACKGROUND_VERTEX_SHADER = `
 
 const WEATHER_BACKGROUND_FRAGMENT_SHADER = `
   uniform float uMode;
+  uniform float uWind;
   uniform vec3 uColor;
   varying float vOpacity;
 
@@ -972,7 +973,7 @@ const WEATHER_BACKGROUND_FRAGMENT_SHADER = `
     if (uMode < 0.5) {
       alpha = 1.0 - smoothstep(0.04, 0.5, length(point));
     } else if (uMode < 1.5) {
-      float streak = 1.0 - smoothstep(0.025, 0.13, abs(point.x + point.y * 0.12));
+      float streak = 1.0 - smoothstep(0.025, 0.13, abs(point.x + point.y * uWind));
       float ends = smoothstep(-0.5, -0.36, point.y) * (1.0 - smoothstep(0.32, 0.5, point.y));
       alpha = streak * ends;
     } else {
@@ -1016,7 +1017,7 @@ function createCloudTexture() {
   ];
   for (const [x, y, radiusX, radiusY] of puffs) {
     const gradient = context.createRadialGradient(x, y, 4, x, y, radiusX);
-    gradient.addColorStop(0, "rgba(201,211,239,0.17)");
+    gradient.addColorStop(0, "rgba(201,211,239,0.25)");
     gradient.addColorStop(1, "rgba(153,170,208,0)");
     context.fillStyle = gradient;
     context.beginPath();
@@ -1031,7 +1032,9 @@ function createWeatherBackground() {
   const canvas = elements.weatherBackground;
   if (!canvas) return;
   if (!window.THREE) {
-    console.error("Three.js did not load; weather background effects are disabled.");
+    console.error(
+      "Three.js 0.149.0 did not load from the CDN at https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js. Check the browser network request; weather background effects are disabled.",
+    );
     canvas.hidden = true;
     return;
   }
@@ -1058,6 +1061,7 @@ function createWeatherBackground() {
         uniforms: {
           uPixelRatio: { value: renderer.getPixelRatio() },
           uMode: { value: 2 },
+          uWind: { value: 0 },
           uColor: { value: new THREE.Color("#aebcdb") },
         },
         vertexShader: WEATHER_BACKGROUND_VERTEX_SHADER,
@@ -1093,10 +1097,11 @@ function createWeatherBackground() {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
-    const clock = new THREE.Clock();
     let mode;
     let animationFrame;
     let previousFrameTime = 0;
+    let lastRenderTime = 0;
+    let elapsed = 0;
     let width = 1;
     let height = 1;
 
@@ -1122,7 +1127,7 @@ function createWeatherBackground() {
         }
         particles.geometry.attributes.position.needsUpdate = true;
       }
-      render(clock.getElapsedTime());
+      render(elapsed, 0);
     }
 
     let activeWindSpeed = 0;
@@ -1131,7 +1136,7 @@ function createWeatherBackground() {
       mode = nextMode;
       activeWindSpeed = Number.isFinite(windSpeed) ? windSpeed : 0;
       canvas.dataset.weatherMode = mode;
-      const isRain = mode.startsWith("rain-") || mode === "storm";
+      const isRain = mode.startsWith("rain") || mode === "storm";
       const isSnow = mode === "snow";
       const isFog = mode.startsWith("fog");
       const isSun = mode === "clear-day";
@@ -1143,14 +1148,14 @@ function createWeatherBackground() {
           ? 0.7
           : 0.38;
       const count = isRain
-        ? Math.min(280, Math.round((width * height) / 4200 * rainDensity))
+        ? Math.min(320, Math.round((width * height) / 3500 * rainDensity))
         : isSnow
-          ? Math.min(150, Math.round((width * height) / 8000))
+          ? Math.min(180, Math.round((width * height) / 7000))
           : isSun
-            ? Math.min(120, Math.round((width * height) / 7000))
+            ? Math.min(150, Math.round((width * height) / 6000))
             : isNight
-            ? Math.min(240, Math.round((width * height) / 4500))
-              : Math.min(isFog ? 52 : 42, Math.round((width * height) / (isFog ? 18000 : 24000)));
+              ? Math.min(300, Math.round((width * height) / 3800))
+              : Math.min(isFog ? 68 : 64, Math.round((width * height) / (isFog ? 16000 : 18000)));
       const positions = new Float32Array(count * 3);
       const sizes = new Float32Array(count);
       const opacities = new Float32Array(count);
@@ -1162,29 +1167,29 @@ function createWeatherBackground() {
         positions[offset + 1] = (Math.random() - 0.5) * height;
         positions[offset + 2] = 0;
         sizes[index] = isRain
-          ? 14 + Math.random() * (mode === "storm" || mode === "rain-heavy" ? 30 : 22)
+          ? 20 + Math.random() * (mode === "storm" || mode === "rain-heavy" ? 34 : 26)
           : isSnow
-            ? 2 + Math.random() * 6
+            ? 3 + Math.random() * 6
             : isFog
-              ? 90 + Math.random() * 160
+              ? 110 + Math.random() * 170
               : isCloud
-                ? 70 + Math.random() * 130
+                ? 100 + Math.random() * 150
                 : isSun
-            ? 1.3 + Math.random() * 3
-                : 1.5 + Math.random() * (isNight ? 3.5 : 3);
+                  ? 2 + Math.random() * 4
+                  : 2 + Math.random() * (isNight ? 4 : 3);
         opacities[index] = isRain
-          ? 0.24 + Math.random() * (mode === "storm" || mode === "rain-heavy" ? 0.56 : 0.38)
+          ? 0.38 + Math.random() * (mode === "storm" || mode === "rain-heavy" ? 0.55 : 0.42)
           : isSnow
-            ? 0.3 + Math.random() * 0.6
+            ? 0.55 + Math.random() * 0.4
             : isFog
-              ? 0.04 + Math.random() * 0.07
+              ? 0.07 + Math.random() * 0.1
               : isCloud
-                ? 0.06 + Math.random() * 0.08
+                ? 0.12 + Math.random() * 0.16
                 : isSun
-            ? 0.25 + Math.random() * 0.65
-                  : 0.4 + Math.random() * 0.6;
+                  ? 0.4 + Math.random() * 0.55
+                  : 0.55 + Math.random() * 0.45;
         velocities[index * 2] = isRain
-          ? -(12 + activeWindSpeed * 1.2 + Math.random() * 26)
+          ? -(4 + activeWindSpeed * 0.8 + Math.random() * 16)
           : isSnow
             ? (Math.random() - 0.5) * 18
             : isCloud
@@ -1197,8 +1202,8 @@ function createWeatherBackground() {
             : isFog
               ? (Math.random() - 0.5) * 2
               : isSun
-            ? 2 + Math.random() * 8
-                  : (Math.random() - 0.5) * (isNight ? 0.12 : 3);
+                ? 2 + Math.random() * 8
+                : (Math.random() - 0.5) * (isNight ? 0.12 : 3);
       }
 
       particles.geometry.dispose();
@@ -1208,6 +1213,7 @@ function createWeatherBackground() {
       geometry.setAttribute("aOpacity", new THREE.BufferAttribute(opacities, 1));
       particles.geometry = geometry;
       particles.material.uniforms.uMode.value = isSun || isNight ? 0 : isRain ? 1 : 2;
+      particles.material.uniforms.uWind.value = Math.min(Math.max(activeWindSpeed, 0) / 80, 0.42);
       particles.material.uniforms.uColor.value.set(
         isSun
           ? "#ffe5b1"
@@ -1227,11 +1233,11 @@ function createWeatherBackground() {
         const isMist = (isCloud || isRain) && index >= 2;
         sprite.visible = isFlare || isMist;
         sprite.material.opacity = isFlare
-          ? 0.12 + index * 0.025
+          ? 0.2 + index * 0.035
           : isFog
-            ? 0.34
+            ? 0.42
             : isMist
-              ? isRain ? 0.23 : 0.36
+              ? isRain ? 0.3 : 0.48
               : 0;
         sprite.material.color.set(
           isFlare ? "#f2d5a5" : isFog ? "#d7e1eb" : "#a9b8d5",
@@ -1250,27 +1256,30 @@ function createWeatherBackground() {
       });
 
       particles.userData.velocities = velocities;
-      particles.userData.baseOpacities = opacities;
+      particles.userData.baseOpacities = opacities.slice();
       if (mode === "storm") {
         document.body.style.setProperty("--storm-flash-delay", `${-Math.random() * 8}s`);
       } else if (mode === "clear-night") {
         document.body.style.setProperty("--meteor-delay", `${-Math.random() * 12}s`);
       }
-      render(clock.getElapsedTime());
+      render(elapsed, 0);
     }
 
-    function render(time) {
+    function render(time, delta) {
+      if (!mode) return;
       const velocities = particles.userData.velocities;
       const positions = particles.geometry.attributes.position;
       if (velocities && positions) {
-        const delta = Math.min(clock.getDelta(), 0.05);
         const halfWidth = width / 2;
         const halfHeight = height / 2;
         for (let index = 0; index < positions.count; index += 1) {
           const offset = index * 3;
           positions.array[offset] += velocities[index * 2] * delta;
           positions.array[offset + 1] += velocities[index * 2 + 1] * delta;
-          if (mode.startsWith("rain-") || mode === "storm") {
+          if (mode === "snow") {
+            positions.array[offset] += Math.sin(time * 1.4 + index) * 8 * delta;
+          }
+          if (mode.startsWith("rain") || mode === "storm") {
             if (positions.array[offset + 1] < -halfHeight - 24) {
               positions.array[offset + 1] = halfHeight + Math.random() * 40;
               positions.array[offset] = (Math.random() - 0.5) * width;
@@ -1327,13 +1336,21 @@ function createWeatherBackground() {
       }
       if (timestamp - previousFrameTime >= 1000 / 30) {
         previousFrameTime = timestamp;
-        render(clock.getElapsedTime());
+        const now = performance.now();
+        const delta = lastRenderTime
+          ? Math.min(Math.max((now - lastRenderTime) / 1000, 0), 0.05)
+          : 0;
+        lastRenderTime = now;
+        elapsed += delta;
+        render(elapsed, delta);
       }
       animationFrame = window.requestAnimationFrame(animate);
     }
 
     function startAnimation() {
       if (document.hidden || reducedMotion.matches || animationFrame !== undefined) return;
+      previousFrameTime = 0;
+      lastRenderTime = 0;
       animationFrame = window.requestAnimationFrame(animate);
     }
 
@@ -1341,6 +1358,8 @@ function createWeatherBackground() {
       if (document.hidden) {
         window.cancelAnimationFrame(animationFrame);
         animationFrame = undefined;
+        previousFrameTime = 0;
+        lastRenderTime = 0;
       } else {
         startAnimation();
       }
@@ -1362,7 +1381,10 @@ function createWeatherBackground() {
     startAnimation();
     weatherBackground = { setMode };
   } catch (error) {
-    console.error("Could not initialize the weather background effect.", error);
+    console.error(
+      "Could not initialize the Three.js weather background or create its WebGL context. Check WebGL availability and the browser console for details.",
+      error,
+    );
     canvas.hidden = true;
   }
 }
